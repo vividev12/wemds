@@ -25,6 +25,7 @@ export const Estudio: React.FC<Props> = ({ isOpen, onClose, pedido }) => {
   const [senha, setSenha] = useState(lerSenha);
   const [senhaSalva, setSenhaSalva] = useState(() => lerSenha() !== '');
   const [ampliada, setAmpliada] = useState('');
+  const [ativo, setAtivo] = useState(0);
 
   const mudarPrompt = (i: number, v: string) => setPrompts((a) => a.map((p, j) => (j === i ? v : p)));
 
@@ -57,7 +58,11 @@ export const Estudio: React.FC<Props> = ({ isOpen, onClose, pedido }) => {
 
   // Continua montado quando oculto, para não perder fotos e resultados.
   return (
-    <div className={`fixed inset-0 z-50 flex-col bg-[#080808] ${isOpen ? 'flex' : 'hidden'}`}>
+    <div
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => e.preventDefault() /* não deixa o navegador abrir o arquivo */}
+      className={`fixed inset-0 z-50 flex-col bg-[#080808] ${isOpen ? 'flex' : 'hidden'}`}
+    >
       <header className="flex flex-wrap items-center gap-3 px-3 py-2.5 border-b border-[#242424]">
         <button type="button" onClick={onClose} className="flex items-center gap-1.5 text-sm font-bold text-white hover:text-[#FFD400] cursor-pointer">
           <ArrowLeft className="w-4 h-4" /> Catálogo
@@ -85,6 +90,8 @@ export const Estudio: React.FC<Props> = ({ isOpen, onClose, pedido }) => {
             onSenhaAceita={aceitar}
             onSenhaRecusada={recusar}
             onAmpliar={setAmpliada}
+            ativo={isOpen && ativo === i}
+            onAtivar={() => setAtivo(i)}
             className={i === 0 ? 'flex flex-1 lg:min-w-[260px]' : 'hidden lg:flex flex-1 lg:min-w-[260px]'}
           />
         ))}

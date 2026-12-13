@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Paperclip, Send, Download, X } from 'lucide-react';
+import { Paperclip, Send, Download, Copy, Check } from 'lucide-react';
 
 interface Resultado {
   imagem: string;
@@ -21,6 +21,18 @@ async function reduzir(foto: File): Promise<File> {
   return new File([blob], foto.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' });
 }
 
+// A área de transferência só aceita imagem em PNG.
+async function paraPng(src: string): Promise<Blob> {
+  const img = await createImageBitmap(await (await fetch(src)).blob());
+  const canvas = document.createElement('canvas');
+  canvas.width = img.width;
+  canvas.height = img.height;
+  canvas.getContext('2d')!.drawImage(img, 0, 0);
+  return new Promise((ok, falha) =>
+    canvas.toBlob((b) => (b ? ok(b) : falha(new Error('falha'))), 'image/png'),
+  );
+}
+
 const campo = 'rounded-lg bg-[#0B0B0B] border border-[#343434] px-2.5 py-2 text-sm text-white focus:border-[#FFD400] outline-none';
 
 interface PainelProps {
@@ -32,11 +44,13 @@ interface PainelProps {
   onSenhaRecusada: () => void;
   onAmpliar: (imagem: string) => void;
   className?: string;
+  ativo: boolean; // recebe o Ctrl+V
+  onAtivar: () => void;
 }
 
 // Um gerador independente: fotos, prompt e resultados próprios.
 export const GeradorPainel: React.FC<PainelProps> = ({
-  numero, prompt, onPromptChange, senha, onSenhaAceita, onSenhaRecusada, onAmpliar, className = '',
+  numero, prompt, onPromptChange, senha, onSenhaAceita, onSenhaRecusada, onAmpliar, className = '', ativo, onAtivar,
 }) => {
   const [fotos, setFotos] = useState<File[]>([]);
   const [miniaturas, setMiniaturas] = useState<string[]>([]);
@@ -51,6 +65,36 @@ export const GeradorPainel: React.FC<PainelProps> = ({
     setMiniaturas(urls);
     return () => urls.forEach((u) => URL.revokeObjectURL(u));
   }, [fotos]);
+
+  const [copiada, setCopiada] = useState('');
+
+  // Usado por colar, arrastar e selecionar.
+  const adicionar = (arquivos: Iterable<File>) => {
+    const novas = Array.from(arquivos).filter((f) => ['image/jpeg', 'image/png', 'image/webp'].includes(f.type));
+    if (novas.length) setFotos((atual) => [...atual, ...novas].slice(0, 4));
+    return novas.length;
+  };
+
+  useEffect(() => {
+    if (!ativo) return;
+    const colar = (e: ClipboardEvent) => {
+      // Texto colado no prompt continua normal; só imagens são capturadas.
+      if (adicionar(e.clipboardData?.files ?? [])) e.preventDefault();
+    };
+    window.addEventListener('paste', colar);
+    return () => window.removeEventListener('paste', colar);
+  }, [ativo]);
+
+  const copiar = async (imagem: string) => {
+    setErro('');
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': paraPng(imagem) })]);
+      setCopiada(imagem);
+      setTimeout(() => setCopiada(''), 2000);
+    } catch {
+      setErro('O navegador não deixou copiar. Use Baixar.');
+    }
+  };
 
   const gerar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,7 +131,11 @@ export const GeradorPainel: React.FC<PainelProps> = ({
   return (
     <section
       aria-label={`Gerador ${numero}`}
-      className={`flex-col min-h-0 min-w-0 rounded-2xl border-2 border-[#2E2E2E] bg-[#151515] ${className}`}
+      onMouseEnter={onAtivar}
+      onFocus={onAtivar}
+      onDragOver={(e) => { e.preventDefault(); onAtivar(); }}
+      onDrop={(e) => { e.preventDefault(); adicionar(e.dataTransfer.files); }}
+      className={`${ativo ? 'lg:!border-[#FFD400]' : ''} flex-col min-h-0 min-w-0 rounded-2xl border-2 border-[#2E2E2E] bg-[#151515] ${className}`}
     >
       <div className="flex items-center justify-between px-3 py-2 border-b border-[#282828]">
         <h3 className="font-display font-extrabold text-[#FFD400] text-xs uppercase tracking-wider">Chat {numero}</h3>
@@ -115,6 +163,9 @@ export const GeradorPainel: React.FC<PainelProps> = ({
                 <Download className="w-3.5 h-3.5" /> Baixar
               </a>
             </div>
+            <button type="button" onClick={() => copiar(r.imagem)} className="w-full flex items-center justify-center gap-1.5 rounded-lg border-2 border-[#FFD400] py-2 text-xs font-extrabold uppercase text-[#FFD400] hover:bg-[#FFD400]/10 cursor-pointer">
+              {copiada === r.imagem ? <><Check className="w-4 h-4" /> Copiada!</> : <><Copy className="w-4 h-4" /> Copiar imagem</>}
+            </button>
           </div>
         ))}
       </div>
@@ -129,8 +180,7 @@ export const GeradorPainel: React.FC<PainelProps> = ({
               accept="image/jpeg,image/png,image/webp"
               className="sr-only"
               onChange={(e) => {
-                const novas = Array.from(e.target.files ?? []);
-                setFotos((atual) => [...atual, ...novas].slice(0, 4));
+                adicionar(e.target.files ?? []);
                 e.target.value = '';
               }}
             />
@@ -141,6 +191,8 @@ export const GeradorPainel: React.FC<PainelProps> = ({
             </button>
           ))}
         </div>
+
+        <p className="hidden lg:block text-[11px] text-[#8A8A8A]">Arraste as fotos aqui ou cole com Ctrl+V</p>
 
         <textarea required rows={5} placeholder="Prompt" value={prompt} onChange={(e) => onPromptChange(e.target.value)} className={`${campo} w-full resize-y`} />
 
