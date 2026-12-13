@@ -124,8 +124,8 @@ export const ChatGerador: React.FC<Props> = ({ isOpen, onClose, prompt, onPrompt
             <option value="1536x1024">Horizontal</option>
           </select>
           <select aria-label="Qualidade" value={qualidade} onChange={(e) => setQualidade(e.target.value)} className={campo}>
-            <option value="medium">Prévia</option>
-            <option value="high">Entrega</option>
+            <option value="medium">Prévia (com marca)</option>
+            <option value="high">Entrega (sem marca)</option>
           </select>
           <button type="submit" disabled={gerando || fotos.length === 0} className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-[#FFD400] text-[#080808] font-extrabold text-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
             <Send className="w-4 h-4" /> Gerar

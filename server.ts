@@ -4,6 +4,7 @@ import path from 'node:path';
 import express from 'express';
 import multer from 'multer';
 import OpenAI, { toFile } from 'openai';
+import sharp from 'sharp';
 
 const PORT = Number(process.env.PORT) || 3000;
 const SENHA = encodeURIComponent(process.env.SITE_PASSWORD || '');
@@ -12,6 +13,19 @@ const LIMITE_DIARIO = Number(process.env.LIMITE_DIARIO) || 100;
 const TIPOS = ['image/jpeg', 'image/png', 'image/webp'];
 const TAMANHOS = ['1024x1536', '1024x1024', '1536x1024'] as const;
 const QUALIDADES = ['medium', 'high'] as const;
+
+const MARCA = path.resolve('assets/marca-dagua.png');
+
+// Aplicada no servidor: a prévia sem marca nunca chega ao navegador.
+async function comMarcaDagua(imagem: Buffer, size: string) {
+  const [largura, altura] = size.split('x').map(Number);
+  const marca = await sharp(MARCA).resize(largura, altura, { fit: 'cover' }).toBuffer();
+  return sharp(imagem)
+    .resize(largura, altura, { fit: 'cover' })
+    .composite([{ input: marca }])
+    .png()
+    .toBuffer();
+}
 
 const app = express();
 const upload = multer({ limits: { files: 4, fileSize: 10 * 1024 * 1024, fieldSize: 200 * 1024 } });
@@ -74,6 +88,11 @@ app.post('/api/gerar', protegido, upload.array('fotos', 4), async (req, res) => 
     const b64 = r.data?.[0]?.b64_json;
     if (!b64) throw new Error('A OpenAI não devolveu imagem.');
 
+    const final =
+      quality === 'medium'
+        ? (await comMarcaDagua(Buffer.from(b64, 'base64'), size)).toString('base64')
+        : b64;
+
     // Preços em US$ por milhão de tokens (dez/2026).
     const u = r.usage;
     const custoUsd = u
@@ -82,7 +101,7 @@ app.post('/api/gerar', protegido, upload.array('fotos', 4), async (req, res) => 
           u.output_tokens * 30) / 1_000_000
       : null;
 
-    res.json({ imagem: `data:image/png;base64,${b64}`, custoUsd, restantes: LIMITE_DIARIO - geradasHoje });
+    res.json({ imagem: `data:image/png;base64,${final}`, custoUsd, restantes: LIMITE_DIARIO - geradasHoje });
   } catch (e) {
     geradasHoje--;
     console.error(e);
