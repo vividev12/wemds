@@ -14,6 +14,20 @@ interface Resultado {
   restantes: number;
 }
 
+// Reduz a foto no navegador: envio mais rápido e dentro do limite da hospedagem.
+async function reduzir(foto: File): Promise<File> {
+  const img = await createImageBitmap(foto);
+  const escala = Math.min(1, 1536 / Math.max(img.width, img.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(img.width * escala);
+  canvas.height = Math.round(img.height * escala);
+  canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob>((ok, falha) =>
+    canvas.toBlob((b) => (b ? ok(b) : falha(new Error('Não foi possível ler a foto.'))), 'image/jpeg', 0.9),
+  );
+  return new File([blob], foto.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' });
+}
+
 const campo = 'rounded-lg bg-[#0B0B0B] border border-[#343434] px-3 py-2 text-sm text-white focus:border-[#FFD400] outline-none';
 
 export const ChatGerador: React.FC<Props> = ({ isOpen, onClose, prompt, onPromptChange }) => {
@@ -38,12 +52,21 @@ export const ChatGerador: React.FC<Props> = ({ isOpen, onClose, prompt, onPrompt
     setGerando(true);
     try {
       const form = new FormData();
-      fotos.forEach((f) => form.append('fotos', f));
+      (await Promise.all(fotos.map(reduzir))).forEach((f) => form.append('fotos', f));
       form.append('prompt', prompt);
       form.append('tamanho', tamanho);
       form.append('qualidade', qualidade);
-      const r = await fetch('/api/gerar', { method: 'POST', headers: { 'x-senha': encodeURIComponent(senha) }, body: form });
-      const dados = await r.json().catch(() => null);
+      const headers = { 'x-senha': encodeURIComponent(senha) };
+      let r = await fetch('/api/gerar', { method: 'POST', headers, body: form });
+      let dados = await r.json().catch(() => null);
+
+      // Na Netlify a geração roda em segundo plano: consulta até ficar pronta.
+      const id = r.status === 202 ? dados?.id : null;
+      for (let i = 0; id && r.status === 202 && i < 200; i++) {
+        await new Promise((ok) => setTimeout(ok, 4000));
+        r = await fetch(`/api/gerar?id=${id}`, { headers });
+        dados = await r.json().catch(() => null);
+      }
       if (!r.ok || !dados?.imagem) throw new Error(dados?.erro || 'Servidor indisponível.');
       setResultados((atual) => [dados, ...atual]);
     } catch (err) {
@@ -82,7 +105,7 @@ export const ChatGerador: React.FC<Props> = ({ isOpen, onClose, prompt, onPrompt
                 {r.custoUsd != null && `Custo: US$ ${r.custoUsd.toFixed(3)} · `}
                 restam {r.restantes} hoje
               </span>
-              <a href={r.imagem} download={`foto-${resultados.length - i}.png`} className="flex items-center gap-1 text-[#FFD400] font-bold">
+              <a href={r.imagem} download={`foto-${resultados.length - i}.jpg`} className="flex items-center gap-1 text-[#FFD400] font-bold">
                 <Download className="w-3.5 h-3.5" /> Baixar
               </a>
             </div>
