@@ -6,6 +6,9 @@ export const TIPOS = ['image/jpeg', 'image/png', 'image/webp'];
 const TAMANHOS = ['1024x1536', '1024x1024', '1536x1024'] as const;
 const QUALIDADES = ['medium', 'high'] as const;
 
+// 1 = marca original; quanto menor, mais transparente.
+const OPACIDADE_MARCA = 0.3;
+
 export interface Pedido {
   prompt: string;
   tamanho: unknown;
@@ -37,6 +40,9 @@ export async function gerarImagem(pedido: Pedido, timeout = 280_000) {
   if (quality === 'medium') {
     const marca = await sharp(path.resolve('assets/marca-dagua.png'))
       .resize(largura, altura, { fit: 'cover' })
+      .ensureAlpha()
+      .linear([1, 1, 1, OPACIDADE_MARCA], [0, 0, 0, 0])
+      .png()
       .toBuffer();
     final = final.composite([{ input: marca }]);
   }
