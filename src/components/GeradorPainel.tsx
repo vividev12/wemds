@@ -3,6 +3,7 @@ import { Paperclip, Send, Download, Copy, Check } from 'lucide-react';
 
 interface Resultado {
   imagem: string;
+  limpa?: string; // versão sem marca das prévias
   custoUsd: number | null;
   restantes: number;
 }
@@ -166,6 +167,11 @@ export const GeradorPainel: React.FC<PainelProps> = ({
             <button type="button" onClick={() => copiar(r.imagem)} className="w-full flex items-center justify-center gap-1.5 rounded-lg border-2 border-[#FFD400] py-2 text-xs font-extrabold uppercase text-[#FFD400] hover:bg-[#FFD400]/10 cursor-pointer">
               {copiada === r.imagem ? <><Check className="w-4 h-4" /> Copiada!</> : <><Copy className="w-4 h-4" /> Copiar imagem</>}
             </button>
+            {r.limpa && (
+              <a href={r.limpa} download={`chat${numero}-foto-${resultados.length - i}-sem-marca.jpg`} className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-[#202020] border border-[#343434] hover:border-[#FFD400] py-2 text-xs font-extrabold uppercase text-white">
+                <Download className="w-4 h-4" /> Baixar sem marca
+              </a>
+            )}
           </div>
         ))}
       </div>

@@ -16,7 +16,7 @@ export interface Pedido {
   fotos: { dados: Buffer; nome: string; tipo: string }[];
 }
 
-// Aplicada no servidor: a prévia sem marca nunca chega ao navegador.
+// A prévia volta com a marca e também limpa, para a equipe baixar após o pagamento.
 export async function gerarImagem(pedido: Pedido, timeout = 280_000) {
   const size = TAMANHOS.find((t) => t === pedido.tamanho) ?? '1024x1536';
   const quality = QUALIDADES.find((q) => q === pedido.qualidade) ?? 'medium';
@@ -37,7 +37,10 @@ export async function gerarImagem(pedido: Pedido, timeout = 280_000) {
 
   const [largura, altura] = size.split('x').map(Number);
   let final = sharp(Buffer.from(b64, 'base64')).resize(largura, altura, { fit: 'cover' });
+  let limpa: string | undefined;
   if (quality === 'medium') {
+    const semMarca = await final.clone().jpeg({ quality: 93 }).toBuffer();
+    limpa = `data:image/jpeg;base64,${semMarca.toString('base64')}`;
     const marca = await sharp(path.resolve('assets/marca-dagua.png'))
       .resize(largura, altura, { fit: 'cover' })
       .ensureAlpha()
@@ -57,5 +60,5 @@ export async function gerarImagem(pedido: Pedido, timeout = 280_000) {
         u.output_tokens * 30) / 1_000_000
     : null;
 
-  return { imagem: `data:image/jpeg;base64,${jpeg.toString('base64')}`, custoUsd };
+  return { imagem: `data:image/jpeg;base64,${jpeg.toString('base64')}`, limpa, custoUsd };
 }
