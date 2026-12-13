@@ -67,7 +67,7 @@ export const ChatGerador: React.FC<Props> = ({ isOpen, onClose, prompt, onPrompt
         r = await fetch(`/api/gerar?id=${id}`, { headers });
         dados = await r.json().catch(() => null);
       }
-      if (!r.ok || !dados?.imagem) throw new Error(dados?.erro || 'Servidor indisponível.');
+      if (!r.ok || !dados?.imagem) throw new Error(dados?.erro || `Servidor indisponível (código ${r.status}).`);
       setResultados((atual) => [dados, ...atual]);
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'Falha ao gerar.');
