@@ -1,12 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, Paperclip, Send, Download } from 'lucide-react';
-
-interface Props {
-  isOpen: boolean;
-  onClose: () => void;
-  prompt: string;
-  onPromptChange: (v: string) => void;
-}
+import { Paperclip, Send, Download, X } from 'lucide-react';
 
 interface Resultado {
   imagem: string;
@@ -28,14 +21,23 @@ async function reduzir(foto: File): Promise<File> {
   return new File([blob], foto.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' });
 }
 
-const campo = 'rounded-lg bg-[#0B0B0B] border border-[#343434] px-3 py-2 text-sm text-white focus:border-[#FFD400] outline-none';
+const campo = 'rounded-lg bg-[#0B0B0B] border border-[#343434] px-2.5 py-2 text-sm text-white focus:border-[#FFD400] outline-none';
 
-export const ChatGerador: React.FC<Props> = ({ isOpen, onClose, prompt, onPromptChange }) => {
-  const [senha, setSenha] = useState(() => {
-    try { return localStorage.getItem('senha-gerador') || ''; } catch { return ''; }
-  });
-  // Só esconde o campo depois que o servidor aceitou a senha neste navegador.
-  const [senhaSalva, setSenhaSalva] = useState(() => senha !== '');
+interface PainelProps {
+  numero: number;
+  prompt: string;
+  onPromptChange: (v: string) => void;
+  senha: string;
+  onSenhaAceita: () => void;
+  onSenhaRecusada: () => void;
+  onAmpliar: (imagem: string) => void;
+  className?: string;
+}
+
+// Um gerador independente: fotos, prompt e resultados próprios.
+export const GeradorPainel: React.FC<PainelProps> = ({
+  numero, prompt, onPromptChange, senha, onSenhaAceita, onSenhaRecusada, onAmpliar, className = '',
+}) => {
   const [fotos, setFotos] = useState<File[]>([]);
   const [miniaturas, setMiniaturas] = useState<string[]>([]);
   const [tamanho, setTamanho] = useState('1024x1536');
@@ -71,15 +73,10 @@ export const ChatGerador: React.FC<Props> = ({ isOpen, onClose, prompt, onPrompt
         r = await fetch(`/api/gerar?id=${id}`, { headers });
         dados = await r.json().catch(() => null);
       }
-      if (r.status === 401) {
-        try { localStorage.removeItem('senha-gerador'); } catch { /* sem armazenamento */ }
-        setSenha('');
-        setSenhaSalva(false);
-      }
+      if (r.status === 401) onSenhaRecusada();
       if (!r.ok || !dados?.imagem) throw new Error(dados?.erro || `Servidor indisponível (código ${r.status}).`);
       setResultados((atual) => [dados, ...atual]);
-      try { localStorage.setItem('senha-gerador', senha); } catch { /* sem armazenamento */ }
-      setSenhaSalva(true);
+      onSenhaAceita();
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'Falha ao gerar.');
     } finally {
@@ -87,22 +84,18 @@ export const ChatGerador: React.FC<Props> = ({ isOpen, onClose, prompt, onPrompt
     }
   };
 
-  // Continua montado quando oculto, para não perder fotos e resultados.
   return (
     <section
-      id="gerar-fotos"
-      hidden={!isOpen}
-      className="scroll-mt-4 w-full max-w-2xl mx-auto px-4 pt-7 sm:pt-10"
+      aria-label={`Gerador ${numero}`}
+      className={`flex-col min-h-0 min-w-0 rounded-2xl border-2 border-[#2E2E2E] bg-[#151515] ${className}`}
     >
-      <div className="rounded-2xl border-2 border-[#2E2E2E] bg-[#151515]">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-[#282828]">
-        <h2 className="font-display font-extrabold text-[#FFD400] text-base uppercase tracking-wider">Gerar minhas fotos</h2>
-        <button type="button" onClick={onClose} aria-label="Fechar" className="text-white cursor-pointer">
-          <X className="w-4 h-4" />
-        </button>
+      <div className="flex items-center justify-between px-3 py-2 border-b border-[#282828]">
+        <h3 className="font-display font-extrabold text-[#FFD400] text-xs uppercase tracking-wider">Chat {numero}</h3>
+        {gerando && <span className="text-xs text-[#FFD400] animate-pulse">gerando…</span>}
+        {!gerando && resultados.length > 0 && <span className="text-xs text-[#B5B5B5]">{resultados.length} pronta(s)</span>}
       </div>
 
-      <div className="p-4 space-y-3">
+      <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
         {gerando && <p className="text-sm text-[#FFD400] animate-pulse">Gerando… pode levar até alguns minutos.</p>}
         {erro && <p role="alert" className="text-sm text-red-400">{erro}</p>}
         {!gerando && !erro && resultados.length === 0 && (
@@ -110,13 +103,15 @@ export const ChatGerador: React.FC<Props> = ({ isOpen, onClose, prompt, onPrompt
         )}
         {resultados.map((r, i) => (
           <div key={resultados.length - i} className="space-y-1.5">
-            <img src={r.imagem} alt="Foto gerada" className="w-full rounded-xl" />
+            <button type="button" title="Ampliar" onClick={() => onAmpliar(r.imagem)} className="block w-full cursor-zoom-in">
+              <img src={r.imagem} alt="Foto gerada" className="w-full rounded-xl" />
+            </button>
             <div className="flex items-center justify-between text-xs text-[#B5B5B5]">
               <span>
                 {r.custoUsd != null && `Custo: US$ ${r.custoUsd.toFixed(3)} · `}
                 restam {r.restantes} hoje
               </span>
-              <a href={r.imagem} download={`foto-${resultados.length - i}.jpg`} className="flex items-center gap-1 text-[#FFD400] font-bold">
+              <a href={r.imagem} download={`chat${numero}-foto-${resultados.length - i}.jpg`} className="flex items-center gap-1 text-[#FFD400] font-bold">
                 <Download className="w-3.5 h-3.5" /> Baixar
               </a>
             </div>
@@ -125,10 +120,6 @@ export const ChatGerador: React.FC<Props> = ({ isOpen, onClose, prompt, onPrompt
       </div>
 
       <form onSubmit={gerar} className="p-3 border-t border-[#282828] space-y-2">
-        {!senhaSalva && (
-          <input type="password" required placeholder="Senha de acesso" value={senha} onChange={(e) => setSenha(e.target.value)} className={`${campo} w-full`} />
-        )}
-
         <div className="flex items-center gap-2 overflow-x-auto">
           <label className="shrink-0 flex items-center gap-1.5 cursor-pointer text-sm font-bold text-[#FFD400] border border-dashed border-[#444] rounded-lg px-3 py-2">
             <Paperclip className="w-4 h-4" /> Fotos (até 4)
@@ -151,24 +142,23 @@ export const ChatGerador: React.FC<Props> = ({ isOpen, onClose, prompt, onPrompt
           ))}
         </div>
 
-        <textarea required rows={3} placeholder="Prompt" value={prompt} onChange={(e) => onPromptChange(e.target.value)} className={`${campo} w-full resize-y`} />
+        <textarea required rows={5} placeholder="Prompt" value={prompt} onChange={(e) => onPromptChange(e.target.value)} className={`${campo} w-full resize-y`} />
 
-        <div className="flex gap-2">
-          <select aria-label="Formato" value={tamanho} onChange={(e) => setTamanho(e.target.value)} className={campo}>
+        <div className="grid grid-cols-2 gap-2">
+          <select aria-label="Formato" value={tamanho} onChange={(e) => setTamanho(e.target.value)} className={`${campo} min-w-0`}>
             <option value="1024x1536">Vertical</option>
             <option value="1024x1024">Quadrada</option>
             <option value="1536x1024">Horizontal</option>
           </select>
-          <select aria-label="Qualidade" value={qualidade} onChange={(e) => setQualidade(e.target.value)} className={campo}>
-            <option value="medium">Prévia (com marca)</option>
-            <option value="high">Entrega (sem marca)</option>
+          <select aria-label="Qualidade" value={qualidade} onChange={(e) => setQualidade(e.target.value)} className={`${campo} min-w-0`}>
+            <option value="medium">Com marca</option>
+            <option value="high">Sem marca</option>
           </select>
-          <button type="submit" disabled={gerando || fotos.length === 0} className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-[#FFD400] text-[#080808] font-extrabold text-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+          <button type="submit" disabled={gerando || fotos.length === 0} className="col-span-2 py-2.5 flex items-center justify-center gap-1.5 rounded-lg bg-[#FFD400] text-[#080808] font-extrabold text-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
             <Send className="w-4 h-4" /> Gerar
           </button>
         </div>
       </form>
-      </div>
     </section>
   );
 };
