@@ -31,7 +31,11 @@ async function reduzir(foto: File): Promise<File> {
 const campo = 'rounded-lg bg-[#0B0B0B] border border-[#343434] px-3 py-2 text-sm text-white focus:border-[#FFD400] outline-none';
 
 export const ChatGerador: React.FC<Props> = ({ isOpen, onClose, prompt, onPromptChange }) => {
-  const [senha, setSenha] = useState('');
+  const [senha, setSenha] = useState(() => {
+    try { return localStorage.getItem('senha-gerador') || ''; } catch { return ''; }
+  });
+  // Só esconde o campo depois que o servidor aceitou a senha neste navegador.
+  const [senhaSalva, setSenhaSalva] = useState(() => senha !== '');
   const [fotos, setFotos] = useState<File[]>([]);
   const [miniaturas, setMiniaturas] = useState<string[]>([]);
   const [tamanho, setTamanho] = useState('1024x1536');
@@ -67,8 +71,15 @@ export const ChatGerador: React.FC<Props> = ({ isOpen, onClose, prompt, onPrompt
         r = await fetch(`/api/gerar?id=${id}`, { headers });
         dados = await r.json().catch(() => null);
       }
+      if (r.status === 401) {
+        try { localStorage.removeItem('senha-gerador'); } catch { /* sem armazenamento */ }
+        setSenha('');
+        setSenhaSalva(false);
+      }
       if (!r.ok || !dados?.imagem) throw new Error(dados?.erro || `Servidor indisponível (código ${r.status}).`);
       setResultados((atual) => [dados, ...atual]);
+      try { localStorage.setItem('senha-gerador', senha); } catch { /* sem armazenamento */ }
+      setSenhaSalva(true);
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'Falha ao gerar.');
     } finally {
@@ -114,7 +125,9 @@ export const ChatGerador: React.FC<Props> = ({ isOpen, onClose, prompt, onPrompt
       </div>
 
       <form onSubmit={gerar} className="p-3 border-t border-[#282828] space-y-2">
-        <input type="password" required placeholder="Senha de acesso" value={senha} onChange={(e) => setSenha(e.target.value)} className={`${campo} w-full`} />
+        {!senhaSalva && (
+          <input type="password" required placeholder="Senha de acesso" value={senha} onChange={(e) => setSenha(e.target.value)} className={`${campo} w-full`} />
+        )}
 
         <div className="flex items-center gap-2 overflow-x-auto">
           <label className="shrink-0 flex items-center gap-1.5 cursor-pointer text-sm font-bold text-[#FFD400] border border-dashed border-[#444] rounded-lg px-3 py-2">
