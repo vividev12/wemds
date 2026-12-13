@@ -14,6 +14,7 @@ interface ReferenceDetailModalProps {
   isAdmin: boolean;
   onEdit: (ref: PhotoReference) => void;
   onDelete: (ref: PhotoReference) => void;
+  onUsePrompt: (prompt: string) => void;
 }
 
 export const ReferenceDetailModal: React.FC<ReferenceDetailModalProps> = ({
@@ -28,6 +29,7 @@ export const ReferenceDetailModal: React.FC<ReferenceDetailModalProps> = ({
   isAdmin,
   onEdit,
   onDelete,
+  onUsePrompt,
 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -244,6 +246,16 @@ export const ReferenceDetailModal: React.FC<ReferenceDetailModalProps> = ({
                 </>
               )}
             </button>
+
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => onUsePrompt(reference.prompt)}
+                className="w-full min-h-[44px] rounded-xl border-2 border-[#FFD400] text-[#FFD400] hover:bg-[#FFD400]/10 text-xs sm:text-sm font-extrabold uppercase tracking-wider cursor-pointer"
+              >
+                Gerar foto com este prompt
+              </button>
+            )}
 
             {isAdmin && (
               <div className="flex items-center gap-2.5 pt-1">

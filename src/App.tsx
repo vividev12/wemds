@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useCallback, useRef } from 'react';
 import { SearchBarAndFilters } from './components/SearchBarAndFilters';
+import { ChatGerador } from './components/ChatGerador';
 import { PhotoCard } from './components/PhotoCard';
 import { ReferenceDetailModal } from './components/ReferenceDetailModal';
 import { ReferenceFormModal } from './components/ReferenceFormModal';
@@ -95,6 +96,10 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('Todas');
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('recent');
+
+  // --- Gerador de fotos ---
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatPrompt, setChatPrompt] = useState('');
 
   // --- Modals States ---
   const [detailModalOpen, setDetailModalOpen] = useState(false);
@@ -459,6 +464,16 @@ export default function App() {
         </div>
       </footer>
 
+      {isAdmin && (
+        <ChatGerador
+          isOpen={chatOpen}
+          onOpen={() => setChatOpen(true)}
+          onClose={() => setChatOpen(false)}
+          prompt={chatPrompt}
+          onPromptChange={setChatPrompt}
+        />
+      )}
+
       {/* 6. Modals */}
       <ReferenceDetailModal
         reference={activeReference}
@@ -475,6 +490,12 @@ export default function App() {
         isAdmin={isAdmin}
         onEdit={handleOpenEditModal}
         onDelete={handleOpenDeleteConfirm}
+        onUsePrompt={(p) => {
+          setChatPrompt(p);
+          setChatOpen(true);
+          setDetailModalOpen(false);
+          setActiveReferenceId(null);
+        }}
       />
 
       <ReferenceFormModal
