@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { MessageCircle, X, Paperclip, Send, Download } from 'lucide-react';
+import { X, Paperclip, Send, Download } from 'lucide-react';
 
 interface Props {
   isOpen: boolean;
-  onOpen: () => void;
   onClose: () => void;
   prompt: string;
   onPromptChange: (v: string) => void;
@@ -17,7 +16,7 @@ interface Resultado {
 
 const campo = 'rounded-lg bg-[#0B0B0B] border border-[#343434] px-3 py-2 text-sm text-white focus:border-[#FFD400] outline-none';
 
-export const ChatGerador: React.FC<Props> = ({ isOpen, onOpen, onClose, prompt, onPromptChange }) => {
+export const ChatGerador: React.FC<Props> = ({ isOpen, onClose, prompt, onPromptChange }) => {
   const [senha, setSenha] = useState('');
   const [fotos, setFotos] = useState<File[]>([]);
   const [miniaturas, setMiniaturas] = useState<string[]>([]);
@@ -54,30 +53,22 @@ export const ChatGerador: React.FC<Props> = ({ isOpen, onOpen, onClose, prompt, 
     }
   };
 
-  // O componente continua montado ao fechar, para não perder fotos e resultados.
-  if (!isOpen) {
-    return (
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-label="Abrir gerador de fotos"
-        className="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-[#FFD400] hover:bg-[#FFCC00] text-[#080808] flex items-center justify-center shadow-2xl cursor-pointer"
-      >
-        <MessageCircle className="w-6 h-6" />
-      </button>
-    );
-  }
-
+  // Continua montado quando oculto, para não perder fotos e resultados.
   return (
-    <div className="fixed z-50 inset-x-2 bottom-2 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[400px] max-h-[88vh] flex flex-col rounded-2xl border-2 border-[#2E2E2E] bg-[#151515] shadow-2xl">
+    <section
+      id="gerar-fotos"
+      hidden={!isOpen}
+      className="scroll-mt-4 w-full max-w-2xl mx-auto px-4 pt-7 sm:pt-10"
+    >
+      <div className="rounded-2xl border-2 border-[#2E2E2E] bg-[#151515]">
       <div className="flex items-center justify-between px-4 py-3 border-b border-[#282828]">
-        <span className="font-display font-extrabold text-[#FFD400] text-sm uppercase tracking-wider">Gerar fotos</span>
+        <h2 className="font-display font-extrabold text-[#FFD400] text-base uppercase tracking-wider">Gerar minhas fotos</h2>
         <button type="button" onClick={onClose} aria-label="Fechar" className="text-white cursor-pointer">
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+      <div className="p-4 space-y-3">
         {gerando && <p className="text-sm text-[#FFD400] animate-pulse">Gerando… pode levar até alguns minutos.</p>}
         {erro && <p role="alert" className="text-sm text-red-400">{erro}</p>}
         {!gerando && !erro && resultados.length === 0 && (
@@ -100,7 +91,7 @@ export const ChatGerador: React.FC<Props> = ({ isOpen, onOpen, onClose, prompt, 
       </div>
 
       <form onSubmit={gerar} className="p-3 border-t border-[#282828] space-y-2">
-        <input type="password" required placeholder="Senha de geração" value={senha} onChange={(e) => setSenha(e.target.value)} className={`${campo} w-full`} />
+        <input type="password" required placeholder="Senha de acesso" value={senha} onChange={(e) => setSenha(e.target.value)} className={`${campo} w-full`} />
 
         <div className="flex items-center gap-2 overflow-x-auto">
           <label className="shrink-0 flex items-center gap-1.5 cursor-pointer text-sm font-bold text-[#FFD400] border border-dashed border-[#444] rounded-lg px-3 py-2">
@@ -141,6 +132,7 @@ export const ChatGerador: React.FC<Props> = ({ isOpen, onOpen, onClose, prompt, 
           </button>
         </div>
       </form>
-    </div>
+      </div>
+    </section>
   );
 };

@@ -290,6 +290,12 @@ export default function App() {
     setCategories(storageService.getCategories());
   };
 
+  const openGenerator = useCallback(() => {
+    setChatOpen(true);
+    // espera a área aparecer antes de rolar até ela
+    setTimeout(() => document.getElementById('gerar-fotos')?.scrollIntoView({ behavior: 'smooth' }), 50);
+  }, []);
+
   const handleScrollToCatalog = useCallback(() => {
     const reduceMotion =
       typeof window !== 'undefined' &&
@@ -309,12 +315,20 @@ export default function App() {
         subtitle="Escolha uma referência, copie o prompt e crie suas próprias imagens."
         ctaText="ACESSAR CATÁLOGO"
         onCtaClick={handleScrollToCatalog}
+        onGenerateClick={openGenerator}
         images={heroImages}
         isAdmin={isAdmin}
         onOpenAdminLogin={() => setAdminLoginModalOpen(true)}
         onOpenAddModal={handleOpenAddModal}
         onOpenSettings={() => setSettingsModalOpen(true)}
         onLogoutAdmin={handleLogoutAdmin}
+      />
+
+      <ChatGerador
+        isOpen={chatOpen}
+        onClose={() => setChatOpen(false)}
+        prompt={chatPrompt}
+        onPromptChange={setChatPrompt}
       />
 
       {/* 2. Main Content Area */}
@@ -464,15 +478,6 @@ export default function App() {
         </div>
       </footer>
 
-      {isAdmin && (
-        <ChatGerador
-          isOpen={chatOpen}
-          onOpen={() => setChatOpen(true)}
-          onClose={() => setChatOpen(false)}
-          prompt={chatPrompt}
-          onPromptChange={setChatPrompt}
-        />
-      )}
 
       {/* 6. Modals */}
       <ReferenceDetailModal
@@ -492,7 +497,7 @@ export default function App() {
         onDelete={handleOpenDeleteConfirm}
         onUsePrompt={(p) => {
           setChatPrompt(p);
-          setChatOpen(true);
+          openGenerator();
           setDetailModalOpen(false);
           setActiveReferenceId(null);
         }}

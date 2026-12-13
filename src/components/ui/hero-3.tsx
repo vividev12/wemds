@@ -15,6 +15,7 @@ export interface AnimatedMarqueeHeroProps {
   subtitle: string;
   ctaText: string;
   onCtaClick: () => void;
+  onGenerateClick: () => void;
   images: MarqueeHeroImage[];
   isAdmin?: boolean;
   onOpenAdminLogin?: () => void;
@@ -40,6 +41,7 @@ export const AnimatedMarqueeHero: React.FC<AnimatedMarqueeHeroProps> = ({
   subtitle,
   ctaText,
   onCtaClick,
+  onGenerateClick,
   images,
   isAdmin = false,
   onOpenAdminLogin,
@@ -162,11 +164,18 @@ export const AnimatedMarqueeHero: React.FC<AnimatedMarqueeHeroProps> = ({
         </p>
 
         {/* 4. Botão Shiny Black & Gold ACESSAR CATÁLOGO acima da galeria */}
-        <div className="mt-5 sm:mt-6 flex justify-center relative z-30">
+        <div className="mt-5 sm:mt-6 flex flex-wrap items-center justify-center gap-3 relative z-30">
           <ShinyButton onClick={onCtaClick}>
             <span>{ctaText}</span>
             <ArrowDownRight className="w-5 h-5 text-[#FFD400] stroke-[2.5] shrink-0 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
           </ShinyButton>
+          <button
+            type="button"
+            onClick={onGenerateClick}
+            className="min-h-[48px] px-6 rounded-full border-2 border-[#FFD400] text-[#FFD400] hover:bg-[#FFD400] hover:text-[#080808] font-extrabold text-sm uppercase tracking-wide transition-colors cursor-pointer"
+          >
+            Quero gerar minhas fotos
+          </button>
         </div>
       </div>
 
