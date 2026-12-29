@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useRef } from 'react';
 import { SearchBarAndFilters } from './components/SearchBarAndFilters';
-import { Estudio, PedidoPrompt } from './components/Estudio';
+import { ChatGerador } from './components/ChatGerador';
 import { PhotoCard } from './components/PhotoCard';
 import { ReferenceDetailModal } from './components/ReferenceDetailModal';
 import { ReferenceFormModal } from './components/ReferenceFormModal';
@@ -99,7 +99,7 @@ export default function App() {
 
   // --- Gerador de fotos ---
   const [chatOpen, setChatOpen] = useState(false);
-  const [pedidoPrompt, setPedidoPrompt] = useState<PedidoPrompt | null>(null);
+  const [chatPrompt, setChatPrompt] = useState('');
 
   // --- Modals States ---
   const [detailModalOpen, setDetailModalOpen] = useState(false);
@@ -290,7 +290,11 @@ export default function App() {
     setCategories(storageService.getCategories());
   };
 
-  const openGenerator = useCallback(() => setChatOpen(true), []);
+  const openGenerator = useCallback(() => {
+    setChatOpen(true);
+    // espera a área aparecer antes de rolar até ela
+    setTimeout(() => document.getElementById('gerar-fotos')?.scrollIntoView({ behavior: 'smooth' }), 50);
+  }, []);
 
   const handleScrollToCatalog = useCallback(() => {
     const reduceMotion =
@@ -320,7 +324,12 @@ export default function App() {
         onLogoutAdmin={handleLogoutAdmin}
       />
 
-      <Estudio isOpen={chatOpen} onClose={() => setChatOpen(false)} pedido={pedidoPrompt} />
+      <ChatGerador
+        isOpen={chatOpen}
+        onClose={() => setChatOpen(false)}
+        prompt={chatPrompt}
+        onPromptChange={setChatPrompt}
+      />
 
       {/* 2. Main Content Area */}
       <main
@@ -487,7 +496,7 @@ export default function App() {
         onEdit={handleOpenEditModal}
         onDelete={handleOpenDeleteConfirm}
         onUsePrompt={(p) => {
-          setPedidoPrompt({ texto: p, vez: Date.now() });
+          setChatPrompt(p);
           openGenerator();
           setDetailModalOpen(false);
           setActiveReferenceId(null);

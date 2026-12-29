@@ -6,18 +6,7 @@ import {defineConfig} from 'vite';
 export default defineConfig(() => {
   return {
     base: '/',
-    plugins: [
-      react(),
-      tailwindcss(),
-      {
-        // Mantém /api/gerar funcionando quando o preview roda só o Vite.
-        name: 'api-gerador',
-        async configureServer(server) {
-          const {app} = await import('./api.ts');
-          server.middlewares.use(app);
-        },
-      },
-    ],
+    plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
         '@': path.resolve('.'),
